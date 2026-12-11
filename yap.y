@@ -198,6 +198,8 @@ factor
 
 static Tok dummy_tok;
 
+/* Return the last token read for error reporting, or use the last saved token
+   (or dummy_tok if none exist). */
 static Tok *err_tok(void) {
   if (tp > 0 && tp <= ntok) return &toks[tp - 1];
   if (ntok > 0) return &toks[ntok - 1];

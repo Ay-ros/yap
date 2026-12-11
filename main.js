@@ -14,7 +14,6 @@
   const tokenTape = document.getElementById("token-tape");
   const tokenLine = document.getElementById("token-line");
   const symBody = document.getElementById("sym-body");
-  const match = document.getElementById("match");
   const memWrap = document.getElementById("mem-wrap");
   const memBody = document.getElementById("mem-body");
   const story = document.getElementById("story");
@@ -22,8 +21,6 @@
   const sourcePane = document.getElementById("source-pane");
   const splitter = document.getElementById("splitter");
   const paneExpand = document.getElementById("pane-expand");
-
-  const BOOK = ["6401000F", "64020003", "64030004", "64040002", "0022282D", "00A3309C", "00C4382F", "00E2409E", "0024509C", "010A482D"];
 
   const EXAMPLES = [
     {
@@ -244,12 +241,6 @@
       tr.append(pc, yap, bits, word);
       hexBody.append(tr);
     });
-
-    /* The sample banner only checks the ALU words. SD and LD are real
-       instructions from codegen.c, they just are not in that old list. */
-    const alu = rows.filter((row) => row.mnemonic !== "SD" && row.mnemonic !== "LD");
-    const same = BOOK.every((hex, i) => alu[i] && alu[i].hex === hex);
-    match.hidden = !same;
   }
 
   function renderInspect(row) {
@@ -335,7 +326,6 @@
       tokenTape.replaceChildren();
       tokenLine.textContent = "";
       symBody.replaceChildren();
-      match.hidden = true;
       memWrap.hidden = true;
       memBody.replaceChildren();
       renderInspect(null);
