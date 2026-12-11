@@ -1,0 +1,132 @@
+Subject: CSC 112
+November 10, 2026
+
+CONTEXT FREE GRAMMAR
+YAP Programming Language
+
+
+Production for the program
+<program>                  ->  lockin <statement_list> peacout
+
+<statement_list>           ->  <statement> <statement_list>
+                           ->  empty
+
+
+Production for statements
+<statement>                ->  <aura_statement>
+                           ->  <npc_statement>
+                           ->  <yap_statement>
+                           ->  <assignment_statement>
+
+<aura_statement>           ->  aura <name> <initializer> periodt
+
+<npc_statement>            ->  npc <name> <initializer> periodt
+
+<initializer>              ->  fr <expression>
+                           ->  empty
+
+<assignment_statement>     ->  <name> fr <expression> periodt
+
+<yap_statement>            ->  yap <print_value> periodt
+
+<print_value>              ->  <expression>
+                           ->  <string>
+
+
+Production for expressions
+Multiplication and division bind tighter than addition and subtraction.
+The left recursion makes operators at one level group from the left.
+A minus sign is subtraction. It needs a value on each side.
+
+<expression>               ->  <expression> + <term>
+                           ->  <expression> - <term>
+                           ->  <term>
+
+<term>                     ->  <term> * <factor>
+                           ->  <term> / <factor>
+                           ->  <factor>
+
+<factor>                   ->  ( <expression> )
+                           ->  <integer>
+                           ->  <character>
+                           ->  <name>
+
+
+Production for names
+A name cannot be one of the keywords lockin, peacout, aura, npc, fr, yap, or periodt.
+
+<name>                     ->  <letter_or_underscore> <letter_or_digit*>
+
+<letter_or_underscore>     ->  <letter>
+                           ->  _
+
+
+Production for characters
+A character literal is one character between single quotes.
+Inside an npc statement, yap prints that character.
+Inside an aura statement, the same literal is its integer code.
+
+<character>                ->  ' <char_body> '
+
+<char_body>                ->  <letter>
+                           ->  <digit>
+                           ->  <other_char>
+                           ->  \n
+                           ->  \t
+                           ->  \\
+                           ->  \'
+                           ->  \"
+
+
+Production for strings
+A string may be empty. It cannot contain a quote or a newline.
+Strings are allowed only in a yap statement.
+
+<string>                   ->  " <string_char*> "
+
+<string_char*>             ->  <string_char> <string_char*>
+                           ->  empty
+
+<string_char>              ->  <letter>
+                           ->  <digit>
+                           ->  <other_string_char>
+
+
+Production for integers
+The digits themselves have no sign. A minus sign is subtraction,
+so a negative result is written as a difference, such as 0 - 15.
+One DADDIU immediate holds -32768 .. 32767. A larger
+integer is still a legal literal. The compiler stores those 8 bytes
+in memory and loads them with LD. That is a compiler rule, not a grammar rule.
+
+<integer>                  ->  <digit> <digits*>
+
+<digits*>                  ->  <digit> <digits*>
+                           ->  empty
+
+
+Other productions
+<letter>                   ->  a | b | .. | z | A | B | .. | Z
+
+<digit>                    ->  0 | 1 | .. | 9
+
+<letter_or_digit*>         ->  <letter> <letter_or_digit*>
+                           ->  <digit> <letter_or_digit*>
+                           ->  _ <letter_or_digit*>
+                           ->  empty
+
+<other_string_char>        ->  space, or a symbol other than " and newline
+
+
+Notes
+1. empty means the production matches nothing.
+2. Spaces, tabs, and newlines separate tokens. They are not symbols
+   in this grammar. The scanner throws them away.
+3. A comment starts with // and runs to the end of the line.
+   Comments are thrown away by the scanner. They are not symbols here.
+4. The words lockin, peacout, aura, npc, fr, yap, and periodt are
+   terminals. lockin and peacout wrap the program. periodt ends a
+   statement, the way ; ends a statement in C.
+5. A raw semicolon is not a sentence of this language. The scanner
+   can see it, and the parser reports an error.
+6. This grammar describes the same sentences the yacc parser in yap.y accepts.

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YAP → MIPS64</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <section class="pane source-pane" id="source-pane">
+      <header class="brand">
+        <div class="brand-row">
+          <h1>YAP</h1>
+          <div class="brand-tools">
+            <span class="course">CSC 112 · MIPS64 R6</span>
+            <button type="button" class="pane-expand" id="pane-expand" aria-pressed="false">Expand</button>
+          </div>
+        </div>
+        <p>Assignments and printing. Flex and yacc parse YAP, then the compiler writes MIPS64 words.</p>
+      </header>
+
+      <div class="toolbar">
+        <label class="pick">
+          <span>Example</span>
+          <select id="example"></select>
+        </label>
+        <button type="button" id="translate" class="go">Translate</button>
+      </div>
+
+      <div class="editor-wrap">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <div class="code-wrap">
+          <pre class="backdrop" id="backdrop" aria-hidden="true"></pre>
+          <label class="sr" for="source">YAP source</label>
+          <textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+
+      <div class="run" id="run"></div>
+
+      <section class="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">What the words do</h2>
+        <dl class="legend">
+          <div>
+            <dt>lockin … peacout</dt>
+            <dd>Open and close the program. Only the lines between them are statements. These two words do not take <code>periodt</code>.</dd>
+          </div>
+          <div>
+            <dt>periodt</dt>
+            <dd>Ends a statement, like <code>;</code> in C. A raw semicolon is an error.</dd>
+          </div>
+          <div>
+            <dt>aura score fr 100 periodt</dt>
+            <dd>Declare an integer. <code>fr</code> is <code>=</code>. You may skip <code>fr</code> now and assign later.</dd>
+          </div>
+          <div>
+            <dt>npc grade fr 'A' periodt</dt>
+            <dd>Declare one character. Single quotes hold one character. Double quotes are a string.</dd>
+          </div>
+          <div>
+            <dt>score fr 20 periodt</dt>
+            <dd>Give an existing name a new value. Declare it with <code>aura</code> or <code>npc</code> first.</dd>
+          </div>
+          <div>
+            <dt>yap score periodt</dt>
+            <dd>Print a name or some math. <code>yap "Hello!" periodt</code> prints a string. One <code>yap</code> is one of those, not both: do not write <code>yap "hi" + score</code>.</dd>
+          </div>
+          <div>
+            <dt>+ − * /</dt>
+            <dd>Add, subtract, multiply, divide. <code>*</code> and <code>/</code> happen before <code>+</code> and <code>−</code>. There is no unary minus: write <code>0 - n</code>, not <code>-n</code>.</dd>
+          </div>
+          <div>
+            <dt>// note</dt>
+            <dd>Comment. The scanner throws away the rest of that line.</dd>
+          </div>
+        </dl>
+        <ul class="guide-notes">
+          <li>Give a name a value before you read it or <code>yap</code> it.</li>
+          <li>Keywords cannot be names: <code>lockin</code>, <code>peacout</code>, <code>aura</code>, <code>npc</code>, <code>fr</code>, <code>yap</code>, <code>periodt</code>.</li>
+        </ul>
+      </section>
+    </section>
+
+    <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Source panel width" aria-valuemin="320" aria-valuenow="720" tabindex="0"></div>
+
+    <section class="pane story" id="story">
+      <nav class="jumps" id="jumps" aria-label="Sections">
+        <div class="jumps-track">
+          <button type="button" data-target="flow">Flow</button>
+          <button type="button" data-target="mips">MIPS64</button>
+          <button type="button" data-target="hex">Hex</button>
+          <button type="button" data-target="tokens">Tokens</button>
+        </div>
+      </nav>
+
+      <p class="banner" id="status"></p>
+
+      <article class="block" id="flow">
+        <header class="block-h">
+          <h2>Steps</h2>
+          <p>Each <code>aura</code>, <code>npc</code>, or <code>yap</code> is one step, top to bottom.</p>
+        </header>
+        <div id="flow-view" class="flow-view"></div>
+      </article>
+
+      <article class="block" id="mips">
+        <header class="block-h">
+          <h2>MIPS64</h2>
+          <p>EduMIPS64 listing: <code>.data</code> then <code>.code</code>. Opcodes come from the codebook.</p>
+          <button type="button" id="copy-asm" class="ghost">Copy instructions</button>
+        </header>
+        <pre class="listing" id="asm"></pre>
+      </article>
+
+      <article class="block" id="hex">
+        <header class="block-h">
+          <h2>Hex and binary</h2>
+          <p>Each instruction is 32 bits. Binary is those bits; hex is the same word as 8 digits.</p>
+          <div class="btn-row">
+            <button type="button" id="copy-hex" class="ghost">Copy hex</button>
+            <button type="button" id="copy-writeup" class="ghost">Copy note</button>
+          </div>
+        </header>
+        <p class="match" id="match" hidden>The first ten ALU words match Bussin.</p>
+        <div class="table-scroll">
+          <table class="hex" id="hex-table">
+            <thead>
+              <tr>
+                <th>PC</th>
+                <th>YAP</th>
+                <th>Bits</th>
+                <th>Hex</th>
+              </tr>
+            </thead>
+            <tbody id="hex-body"></tbody>
+          </table>
+        </div>
+        <div class="inspect" id="inspect" hidden></div>
+        <div class="table-scroll" id="mem-wrap" hidden>
+          <table class="mem" id="mem-table">
+            <thead>
+              <tr><th>Address</th><th>Bytes</th><th>What</th></tr>
+            </thead>
+            <tbody id="mem-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="block" id="tokens">
+        <header class="block-h">
+          <h2>Tokens and symbol table</h2>
+          <p>Flex splits the source into tokens. Yacc checks the grammar. Each aura or npc gets the next register, starting at R1. R0 stays 0.</p>
+        </header>
+        <div id="token-tape" class="tape"></div>
+        <pre class="listing slim" id="token-line"></pre>
+        <table class="mem" id="sym-table">
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Kind</th><th>Register</th></tr>
+          </thead>
+          <tbody id="sym-body"></tbody>
+        </table>
+      </article>
+    </section>
+  </div>
+  <!-- yap_embed.js first, then main.js. main.js waits for YapWasm
+       and then calls the C compiler packed in by build_wasm.js. -->
+  <script src="yap_embed.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

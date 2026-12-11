@@ -1,0 +1,12 @@
+TheProseLanguage-main
+yap-cpu
+yap-prose
+_scanner_slides
+yap.exe
+yap.wasm
+lex.yy.c
+y.tab.c
+y.tab.h
+*.o
+node_modules
+.vercel

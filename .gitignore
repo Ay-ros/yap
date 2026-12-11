@@ -1,0 +1,11 @@
+.vercel
+node_modules
+*.exe
+*.o
+*.wasm
+lex.yy.c
+y.tab.c
+y.tab.h
+yap.tab.c
+yap.tab.h
+_scanner_slides/

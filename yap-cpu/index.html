@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YAP → MIPS64</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <section class="pane source-pane">
+      <header class="brand">
+        <div class="brand-row">
+          <h1>YAP</h1>
+          <span class="course">CSC 112 · MIPS64 R6</span>
+        </div>
+        <p>Assignments and printing. This page runs the C compiler locally, then executes the MIPS64 hex on this machine.</p>
+      </header>
+
+      <div class="toolbar">
+        <label class="pick">
+          <span>Example</span>
+          <select id="example"></select>
+        </label>
+        <button type="button" id="translate" class="go">Translate</button>
+      </div>
+
+      <div class="editor-wrap">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <div class="code-wrap">
+          <pre class="backdrop" id="backdrop" aria-hidden="true"></pre>
+          <label class="sr" for="source">YAP source</label>
+          <textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+
+      <div class="run" id="run"></div>
+
+      <dl class="legend">
+        <div><dt>lockin</dt><dd>start of the program</dd></div>
+        <div><dt>aura x fr 5 periodt</dt><dd>x = 5</dd></div>
+        <div><dt>x fr 9 periodt</dt><dd>give x a new value</dd></div>
+        <div><dt>npc c fr 'A' periodt</dt><dd>c = 'A'</dd></div>
+        <div><dt>yap x periodt</dt><dd>print x</dd></div>
+        <div><dt>peacout</dt><dd>end of the program</dd></div>
+        <div><dt>+ − * /</dt><dd>add, subtract, multiply, divide</dd></div>
+      </dl>
+      <p class="fine">A program starts with <code>lockin</code> and ends with <code>peacout</code>. Every statement between them ends with <code>periodt</code>. <code>aura</code> holds an integer and <code>npc</code> holds one character. The <code>fr</code> value can wait until a later line. <code>yap</code> can also print a quoted string. Multiply and divide happen before plus and minus. <code>//</code> is a comment. Division truncates toward zero, same as <code>DDIV</code>.</p>
+    </section>
+
+    <section class="pane story" id="story">
+      <nav class="jumps" id="jumps">
+        <button type="button" data-target="flow">Flow</button>
+        <button type="button" data-target="mips">MIPS64</button>
+        <button type="button" data-target="hex">Sysop hex</button>
+        <button type="button" data-target="tokens">Tokens</button>
+      </nav>
+
+      <p class="banner" id="status"></p>
+
+      <article class="block" id="flow">
+        <header class="block-h">
+          <h2>Steps</h2>
+          <p>Each <code>aura</code>, <code>npc</code>, or <code>yap</code> is one step, top to bottom.</p>
+        </header>
+        <div id="flow-view" class="flow-view"></div>
+      </article>
+
+      <article class="block" id="mips">
+        <header class="block-h">
+          <h2>MIPS64</h2>
+          <p>EduMIPS64 assembly. <code>DADDIU</code> loads a number that fits in 16 bits. A larger number is 8 bytes in memory, copied in with <code>LD</code>. <code>DADDU</code>, <code>DSUBU</code>, <code>DMUL</code>, and <code>DDIV</code> do the operations. <code>yap</code> stores into the print slot and runs <code>SYSCALL 5</code>.</p>
+          <button type="button" id="copy-asm" class="ghost">Copy assembly</button>
+        </header>
+        <pre class="listing" id="asm"></pre>
+      </article>
+
+      <article class="block" id="hex">
+        <header class="block-h">
+          <h2>Sysop hex</h2>
+          <p>One instruction is 32 bits, written as 8 hex digits. Opcodes come from the MIPS64 codebook.</p>
+          <div class="btn-row">
+            <button type="button" id="copy-hex" class="ghost">Copy hex</button>
+            <button type="button" id="copy-writeup" class="ghost">Copy note</button>
+          </div>
+        </header>
+        <p class="match" id="match" hidden>The first ten ALU words match Bussin.</p>
+        <div class="table-scroll">
+          <table class="hex" id="hex-table">
+            <thead>
+              <tr>
+                <th>PC</th>
+                <th>YAP</th>
+                <th>MIPS64</th>
+                <th>Bits</th>
+                <th>Hex</th>
+              </tr>
+            </thead>
+            <tbody id="hex-body"></tbody>
+          </table>
+        </div>
+        <div class="inspect" id="inspect" hidden></div>
+        <div class="table-scroll" id="mem-wrap" hidden>
+          <table class="mem" id="mem-table">
+            <thead>
+              <tr><th>Address</th><th>Bytes</th><th>What</th></tr>
+            </thead>
+            <tbody id="mem-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="block" id="tokens">
+        <header class="block-h">
+          <h2>Tokens and symbol table</h2>
+          <p>Flex splits the source into tokens. Yacc checks the grammar. Each aura or npc gets the next register, starting at R1. R0 stays 0. R14 is the print pointer.</p>
+        </header>
+        <div id="token-tape" class="tape"></div>
+        <pre class="listing slim" id="token-line"></pre>
+        <table class="mem" id="sym-table">
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Kind</th><th>Register</th></tr>
+          </thead>
+          <tbody id="sym-body"></tbody>
+        </table>
+      </article>
+    </section>
+  </div>
+  <script src="yap_embed.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
