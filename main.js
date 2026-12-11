@@ -259,15 +259,6 @@
       const where = result.runError.line ? "line " + result.runError.line + ": " : "";
       runBox.append(node("p", "err", where + result.runError.message));
     }
-    if (result.run.env.length) {
-      const row = node("div", "auras");
-      result.run.env.forEach((item, index) => {
-        const chip = node("span", null, item.name + " = " + item.value);
-        chip.style.setProperty("--d", index * 40 + "ms");
-        row.append(chip);
-      });
-      runBox.append(row);
-    }
   }
 
   function show(next) {

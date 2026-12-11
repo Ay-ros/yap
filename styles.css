@@ -349,13 +349,6 @@ body.is-resizing button {
 
 .run .out { color: var(--good); margin: 0; white-space: pre-wrap; }
 .run .err { color: var(--pink); margin: 0 0 6px; }
-.run .auras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: var(--muted);
-  margin: 8px 0 0;
-}
 .run .empty { color: var(--dim); margin: 0; }
 
 .guide {
@@ -842,7 +835,7 @@ th {
   #hex { animation-delay: 0.14s; }
   #tokens { animation-delay: 0.2s; }
 
-  .hex tbody tr, .tok, .run .auras span {
+  .hex tbody tr, .tok {
     animation: pop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     animation-delay: var(--d, 0ms);
   }
