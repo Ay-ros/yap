@@ -260,7 +260,6 @@ For `yap initial`:
 | Pane | Function | What this program shows |
 | --- | --- | --- |
 | YAP printout | `renderRun`, line 290 | `A`, `B`, `65`, and the three `name = value` chips |
-| Flow | `renderFlow`, line 165 | one box for each npc, aura, and yap |
 | MIPS64 | line 346, into the element `asm` | the `.data` / `.code` listing |
 | Hex | `renderHex`, lines 225–250 | seven rows, PC `0x0000` through `0x0018` |
 | Tokens | `renderTokens`, line 196 | the Flex chips, then the three symbol-table rows |

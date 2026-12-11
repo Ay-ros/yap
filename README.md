@@ -101,7 +101,7 @@ Use MSYS2 Flex and Bison (`C:\msys64\usr\bin\flex.exe`, `C:\msys64\usr\bin\bison
 
 | File | Role |
 | --- | --- |
-| `index.html` | Layout: editor, Flow, MIPS64, Hex, Tokens. |
+| `index.html` | Layout: editor, MIPS64, Hex, Tokens. |
 | `main.js` | Calls the wasm compiler and draws the tables. |
 | `styles.css` | Look: tab strip, Expand, listing. |
 | `server.js` | Local `http://127.0.0.1:8080`. |
@@ -192,7 +192,6 @@ The AST is the IR. `codegen.c` picks codebook ops. **No HI/LO.** MIPS64 Release 
 ## What the page shows
 
 - **Left:** source, Translate, Expand / Narrow (desktop width, drag the splitter), yap printout.
-- **Flow:** one box per `aura` / `npc` / `yap`.
 - **MIPS64:** `.data` then `.code`.
 - **Hex:** PC, source line, bits, hex. Click a row for fields.
 - **Tokens:** Flex chips + symbol table (registers).

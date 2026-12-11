@@ -149,20 +149,11 @@ static int eval_expr(Expr *node, int dest, int line);
 
 static int as_reg(Expr *node, int line) {
   int t;
-  char comment[64];
   if (!node) return 0;
   if (node->kind == 'N' || node->kind == 'C') {
     if (node->value == 0) return 0;
     t = alloc_temp();
-    copy_str(comment, sizeof comment, "load ");
-    {
-      char num[32];
-      spell_expr(node, num, sizeof num);
-      size_t n = 0;
-      while (comment[n]) n++;
-      copy_str(comment + n, sizeof comment - n, num);
-    }
-    load_const(t, node->value, line, comment);
+    load_const(t, node->value, line, "");
     return t;
   }
   if (node->kind == 'I') return reg_of(node);
@@ -171,21 +162,10 @@ static int as_reg(Expr *node, int line) {
 
 static int eval_expr(Expr *node, int dest, int line) {
   int d, left, right, tmp;
-  char spell[192];
   if (g_failed || !node) return 0;
   if (node->kind == 'N' || node->kind == 'C') {
     d = dest < 0 ? alloc_temp() : dest;
-    {
-      char comment[64];
-      char num[32];
-      spell_expr(node, num, sizeof num);
-      copy_str(comment, sizeof comment, "load ");
-      {
-        size_t n = 5;
-        copy_str(comment + n, sizeof comment - n, num);
-      }
-      load_const(d, node->value, line, comment);
-    }
+    load_const(d, node->value, line, "");
     return d;
   }
   if (node->kind == 'I') {
@@ -203,47 +183,36 @@ static int eval_expr(Expr *node, int dest, int line) {
     }
     return r;
   }
-  spell_expr(node, spell, sizeof spell);
   if ((node->op == '+' || node->op == '-') && node->right && node->right->kind == 'N' && node->left && node->left->kind != 'N') {
     long long imm = node->op == '+' ? node->right->value : -node->right->value;
     if (fits_imm(node->right->value) && fits_imm(imm)) {
       left = as_reg(node->left, line);
       d = dest < 0 ? alloc_temp() : dest;
-      emit_daddiu(d, left, (int)imm, line, spell, NULL);
+      emit_daddiu(d, left, (int)imm, line, "", NULL);
       return d;
     }
   }
   if (node->op == '+' && node->left && node->left->kind == 'N' && node->right && node->right->kind != 'N' && fits_imm(node->left->value)) {
     right = as_reg(node->right, line);
     d = dest < 0 ? alloc_temp() : dest;
-    emit_daddiu(d, right, (int)node->left->value, line, spell, NULL);
+    emit_daddiu(d, right, (int)node->left->value, line, "", NULL);
     return d;
   }
   if (node->op == '-' && node->left && node->left->kind == 'N' && fits_imm(node->left->value)) {
     right = as_reg(node->right, line);
     tmp = alloc_temp();
-    {
-      char comment[64];
-      char num[32];
-      spell_expr(node->left, num, sizeof num);
-      copy_str(comment, sizeof comment, "load ");
-      {
-        size_t n = 5;
-        copy_str(comment + n, sizeof comment - n, num);
-      }
-      emit_daddiu(tmp, 0, (int)node->left->value, line, comment, NULL);
-    }
+    emit_daddiu(tmp, 0, (int)node->left->value, line, "", NULL);
     d = dest < 0 ? alloc_temp() : dest;
-    emit_r("DSUBU", d, tmp, right, line, spell);
+    emit_r("DSUBU", d, tmp, right, line, "");
     return d;
   }
   left = as_reg(node->left, line);
   right = as_reg(node->right, line);
   d = dest < 0 ? alloc_temp() : dest;
-  if (node->op == '+') emit_r("DADDU", d, left, right, line, spell);
-  else if (node->op == '-') emit_r("DSUBU", d, left, right, line, spell);
-  else if (node->op == '*') emit_r("DMUL", d, left, right, line, spell);
-  else emit_r("DDIV", d, left, right, line, spell);
+  if (node->op == '+') emit_r("DADDU", d, left, right, line, "");
+  else if (node->op == '-') emit_r("DSUBU", d, left, right, line, "");
+  else if (node->op == '*') emit_r("DMUL", d, left, right, line, "");
+  else emit_r("DDIV", d, left, right, line, "");
   return d;
 }
 
@@ -258,7 +227,6 @@ void gen_list(Stmt *s) {
    '=' is a later assignment. 'A' and 'C' are aura and npc.
    Each of those stores with SD so a later yap can load the value. */
 static void gen_stmt(Stmt *s) {
-  char spell[192];
   if (g_failed || !s) return;
   if (s->kind == 'Y') {
     begin_stmt();
@@ -335,18 +303,6 @@ static void gen_stmt(Stmt *s) {
     if (!s->expr || g_failed) return;
     eval_expr(s->expr, dest, s->line);
     if (!g_failed) sym_mark_ready(s->name);
-    if (ncode > 0 && code[ncode - 1].line == s->line && s->expr) {
-      spell_expr(s->expr, spell, sizeof spell);
-      copy_str(code[ncode - 1].comment, sizeof code[ncode - 1].comment, s->name);
-      {
-        size_t n = 0;
-        while (code[ncode - 1].comment[n]) n++;
-        copy_str(code[ncode - 1].comment + n, sizeof code[ncode - 1].comment - n, " = ");
-        n = 0;
-        while (code[ncode - 1].comment[n]) n++;
-        copy_str(code[ncode - 1].comment + n, sizeof code[ncode - 1].comment - n, spell);
-      }
-    }
     store_var(s->name, dest, s->line);
   }
 }

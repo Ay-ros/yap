@@ -547,161 +547,6 @@ body.is-resizing button {
 
 .listing.slim { max-height: 140px; color: var(--ink); white-space: pre-wrap; }
 
-.flow-view {
-  overflow: auto;
-  padding: 18px 12px 22px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 193, 74, 0.04), transparent 90px),
-    #12140e;
-}
-
-.flow {
-  width: max-content;
-  min-width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.term {
-  border: 2px solid var(--muted);
-  border-radius: 999px;
-  padding: 6px 22px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.varr {
-  width: 2px;
-  height: 18px;
-  background: var(--dim);
-  position: relative;
-  margin: 0 auto;
-}
-
-.varr::after {
-  content: "";
-  position: absolute;
-  left: -4px;
-  bottom: -1px;
-  border: 5px solid transparent;
-  border-top-color: var(--dim);
-  border-bottom: 0;
-}
-
-.node {
-  min-width: 180px;
-  max-width: 280px;
-  border: 1.5px solid var(--blue);
-  border-radius: 10px;
-  padding: 8px 12px;
-  background: #1a1e14;
-  cursor: pointer;
-}
-
-.node.is-yap { border-color: var(--pink); }
-.node.is-npc { border-color: var(--amber); }
-.node.is-hot { outline: 2px solid var(--lime); }
-
-.node-title {
-  font-family: var(--mono);
-  font-size: 13px;
-}
-
-.node-sub {
-  color: var(--dim);
-  font-size: 12px;
-  margin-top: 2px;
-}
-
-.dia {
-  position: relative;
-  min-width: 168px;
-  height: 74px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.dia svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.dia polygon {
-  fill: #231c10;
-  stroke: var(--amber);
-  stroke-width: 1.6;
-  vector-effect: non-scaling-stroke;
-}
-
-.dia span {
-  position: relative;
-  z-index: 1;
-  padding: 0 28px;
-  font-family: var(--mono);
-  font-size: 13px;
-  text-align: center;
-}
-
-.dia.is-hot polygon { stroke: var(--lime); }
-
-.branch, .loop { display: flex; flex-direction: column; align-items: center; }
-
-.split {
-  display: flex;
-  gap: 22px;
-  align-items: stretch;
-  margin-top: 8px;
-}
-
-.arm {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 160px;
-  border-top: 2px solid var(--dim);
-  padding-top: 8px;
-}
-
-.arm-label {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--amber);
-  margin-bottom: 6px;
-}
-
-.skip {
-  color: var(--dim);
-  font-size: 12px;
-  padding: 10px 0 4px;
-}
-
-.join {
-  margin-top: 8px;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--lime);
-  border: 1px dashed var(--line);
-  border-radius: 999px;
-  padding: 3px 10px;
-}
-
-.again {
-  margin-top: 8px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--lime);
-}
-
 .table-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
 
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -813,7 +658,6 @@ th {
   .brand,
   .run,
   .editor-wrap,
-  .flow-view,
   .listing,
   .inspect,
   .table-scroll,
@@ -877,10 +721,7 @@ th {
   .banner,
   .block-h p,
   .inspect p,
-  .fields code,
-  .node-title,
-  .node-sub,
-  .dia span {
+  .fields code {
     overflow-wrap: anywhere;
   }
 
@@ -911,34 +752,6 @@ th {
   }
 
   .block { scroll-margin-top: 64px; }
-
-  .flow {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .node {
-    min-width: 0;
-    width: min(280px, 100%);
-    max-width: 100%;
-  }
-
-  .dia {
-    min-width: 0;
-    width: min(220px, 100%);
-    max-width: 100%;
-  }
-
-  .term { max-width: 100%; }
-
-  .split {
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: 100%;
-  }
-
-  .arm { min-width: 0; max-width: 100%; }
 
   .table-scroll {
     overflow: auto;
@@ -1029,16 +842,16 @@ th {
   #hex { animation-delay: 0.14s; }
   #tokens { animation-delay: 0.2s; }
 
-  .node, .term, .hex tbody tr, .tok, .run .auras span, .varr {
+  .hex tbody tr, .tok, .run .auras span {
     animation: pop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     animation-delay: var(--d, 0ms);
   }
 
-  .node, .tok, .hex tr, .listing, .inspect, .backdrop .ln, .gutter span {
+  .tok, .hex tr, .listing, .inspect, .backdrop .ln, .gutter span {
     transition: transform 0.16s ease, background 0.16s ease, outline-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
   }
 
-  .node:hover, .tok:hover { transform: translateY(-2px); }
+  .tok:hover { transform: translateY(-2px); }
   .hex tr:hover td { background: rgba(159, 212, 255, 0.06); }
 
   .inspect:not([hidden]) .fields div {

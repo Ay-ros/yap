@@ -7,7 +7,6 @@
   const example = document.getElementById("example");
   const runBox = document.getElementById("run");
   const status = document.getElementById("status");
-  const flowView = document.getElementById("flow-view");
   const asm = document.getElementById("asm");
   const hexBody = document.getElementById("hex-body");
   const inspect = document.getElementById("inspect");
@@ -132,46 +131,6 @@
     if (className) el.className = className;
     if (text != null) el.textContent = text;
     return el;
-  }
-
-  function arrow() {
-    return node("div", "varr");
-  }
-
-  function stmtBox(stmt, title, sub, kind) {
-    const box = node("div", "node " + kind);
-    box.dataset.line = String(stmt.line);
-    box.append(node("div", "node-title", title), node("div", "node-sub", sub));
-    return box;
-  }
-
-  function renderStmt(stmt) {
-    return stmtBox(stmt, stmt.title, stmt.plain, stmt.kind === "yap" ? "is-yap" : stmt.kind === "npc" ? "is-npc" : "is-aura");
-  }
-
-  function appendStmts(parent, stmts) {
-    if (!stmts) return;
-    stmts.forEach((stmt, i) => {
-      if (i || parent.childNodes.length) parent.append(arrow());
-      const drawn = renderStmt(stmt);
-      drawn.style.setProperty("--d", Math.min(i, 12) * 42 + "ms");
-      parent.append(drawn);
-    });
-  }
-
-  function renderFlow(ast) {
-    flowView.replaceChildren();
-    const col = node("div", "flow");
-    col.append(node("div", "term", "start"));
-    col.append(arrow());
-    if (ast.length) {
-      const seq = node("div", "flow");
-      appendStmts(seq, ast);
-      col.append(seq);
-      col.append(arrow());
-    }
-    col.append(node("div", "term", "exit"));
-    flowView.append(col);
   }
 
   function tokenLabel(tok) {
@@ -320,7 +279,6 @@
     if (next.ok && selected >= next.rows.length) selected = -1;
     if (!next.ok) {
       status.textContent = "line " + next.error.line + ", column " + next.error.col + " — " + next.error.message;
-      flowView.replaceChildren(node("p", "fine", "Fix the source and the flow chart comes back."));
       asm.textContent = "";
       hexBody.replaceChildren();
       tokenTape.replaceChildren();
@@ -335,7 +293,6 @@
       return;
     }
     status.textContent = "";
-    renderFlow(next.ast);
     asm.textContent = next.listing || next.assembly;
     renderHex(next.rows);
     renderMemory(next.memory);
@@ -402,7 +359,7 @@
     document.getElementById("hex").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  const jumpNames = ["flow", "mips", "hex", "tokens"];
+  const jumpNames = ["mips", "hex", "tokens"];
   let jumping = false;
 
   function markJump(force) {

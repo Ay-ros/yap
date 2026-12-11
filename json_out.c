@@ -1,159 +1,12 @@
-/* One JSON blob for main.js. Tokens from yap.l, the tree from yap.y,
-   names from symtab.c, hex from encode.c, memory and the printout
-   from machine.c. The page never sees the C structs. */
+/* One JSON blob for main.js. Tokens from yap.l, names from symtab.c,
+   hex from encode.c, memory and the printout from machine.c.
+   The page never sees the C structs. */
 #include "yap.h"
-
-static void json_stmts(Stmt *s);
-
-static void json_stmt(Stmt *s) {
-  char spell[192];
-  jb_raw("{\"kind\":");
-  if (s->kind == 'A' || s->kind == 'C') {
-    const char *word = s->kind == 'C' ? "npc" : "aura";
-    if (s->expr) spell_expr(s->expr, spell, sizeof spell);
-    else spell[0] = 0;
-    jb_json(word);
-    jb_raw(",\"line\":");
-    jb_ll(s->line);
-    jb_raw(",\"col\":");
-    jb_ll(s->col);
-    jb_raw(",\"title\":");
-    {
-      char title[240];
-      copy_str(title, sizeof title, word);
-      {
-        size_t n = 0;
-        while (title[n]) n++;
-        copy_str(title + n, sizeof title - n, " ");
-        n = 0;
-        while (title[n]) n++;
-        copy_str(title + n, sizeof title - n, s->name);
-        n = 0;
-        while (title[n]) n++;
-        if (s->expr) {
-          copy_str(title + n, sizeof title - n, " fr ");
-          n = 0;
-          while (title[n]) n++;
-          copy_str(title + n, sizeof title - n, spell);
-          n = 0;
-          while (title[n]) n++;
-        }
-        copy_str(title + n, sizeof title - n, " periodt");
-      }
-      jb_json(title);
-    }
-    jb_raw(",\"plain\":");
-    {
-      char plain[240];
-      copy_str(plain, sizeof plain, s->name);
-      {
-        size_t n = 0;
-        while (plain[n]) n++;
-        copy_str(plain + n, sizeof plain - n, s->expr ? " = " : " declared");
-        n = 0;
-        while (plain[n]) n++;
-        if (s->expr) copy_str(plain + n, sizeof plain - n, spell);
-      }
-      jb_json(plain);
-    }
-  } else if (s->kind == '=') {
-    spell_expr(s->expr, spell, sizeof spell);
-    jb_json("assign");
-    jb_raw(",\"line\":");
-    jb_ll(s->line);
-    jb_raw(",\"col\":");
-    jb_ll(s->col);
-    jb_raw(",\"title\":");
-    {
-      char title[240];
-      copy_str(title, sizeof title, s->name);
-      {
-        size_t n = 0;
-        while (title[n]) n++;
-        copy_str(title + n, sizeof title - n, " fr ");
-        n = 0;
-        while (title[n]) n++;
-        copy_str(title + n, sizeof title - n, spell);
-        n = 0;
-        while (title[n]) n++;
-        copy_str(title + n, sizeof title - n, " periodt");
-      }
-      jb_json(title);
-    }
-    jb_raw(",\"plain\":");
-    {
-      char plain[240];
-      copy_str(plain, sizeof plain, s->name);
-      {
-        size_t n = 0;
-        while (plain[n]) n++;
-        copy_str(plain + n, sizeof plain - n, " = ");
-        n = 0;
-        while (plain[n]) n++;
-        copy_str(plain + n, sizeof plain - n, spell);
-      }
-      jb_json(plain);
-    }
-  } else if (s->kind == 'Y') {
-    char shown[200];
-    if (s->has_string) {
-      copy_str(shown, sizeof shown, "\"");
-      {
-        size_t n = 1;
-        copy_str(shown + n, sizeof shown - n, s->text);
-        n = 0;
-        while (shown[n]) n++;
-        copy_str(shown + n, sizeof shown - n, "\"");
-      }
-    } else {
-      spell_expr(s->expr, shown, sizeof shown);
-    }
-    jb_json("yap");
-    jb_raw(",\"line\":");
-    jb_ll(s->line);
-    jb_raw(",\"col\":");
-    jb_ll(s->col);
-    jb_raw(",\"title\":");
-    {
-      char title[240];
-      copy_str(title, sizeof title, "yap ");
-      {
-        size_t n = 4;
-        copy_str(title + n, sizeof title - n, shown);
-        n = 0;
-        while (title[n]) n++;
-        copy_str(title + n, sizeof title - n, " periodt");
-      }
-      jb_json(title);
-    }
-    jb_raw(",\"plain\":");
-    {
-      char plain[240];
-      copy_str(plain, sizeof plain, "print ");
-      {
-        size_t n = 6;
-        copy_str(plain + n, sizeof plain - n, shown);
-      }
-      jb_json(plain);
-    }
-  }
-  jb_raw("}");
-}
-
-static void json_stmts(Stmt *s) {
-  int first = 1;
-  jb_ch('[');
-  for (; s; s = s->next) {
-    if (!first) jb_ch(',');
-    first = 0;
-    json_stmt(s);
-  }
-  jb_ch(']');
-}
 
 /* Happy path. yap_embed.js JSON.parse's this and main.js draws it. */
 void json_ok(Stmt *program) {
   int i;
+  (void)program;
   char resolved[160];
   jb_raw("{\"ok\":true,\"tokens\":[");
   for (i = 0; i < ntok; i++) {
@@ -181,9 +34,7 @@ void json_ok(Stmt *program) {
     }
     jb_ch('}');
   }
-  jb_raw("],\"ast\":");
-  json_stmts(program);
-  jb_raw(",\"symbols\":[");
+  jb_raw("],\"symbols\":[");
   for (i = 0; i < nsym; i++) {
     if (i) jb_ch(',');
     jb_raw("{\"index\":");

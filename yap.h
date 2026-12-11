@@ -162,7 +162,6 @@ void lex_all(void);
 void yap_flex_reset(void);
 
 Stmt *parse_program(void);
-void spell_expr(const Expr *e, char *out, size_t cap);
 int uses_name(const Expr *e, const char *name);
 int expr_is_char(const Expr *e);
 
