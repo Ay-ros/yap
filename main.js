@@ -597,9 +597,6 @@
   document.getElementById("copy-hex").addEventListener("click", () => {
     if (result && result.ok) copyText(result.rows.map((row) => row.hex).join("\n"));
   });
-  document.getElementById("copy-writeup").addEventListener("click", () => {
-    if (result && result.ok) copyText(result.writeup);
-  });
 
   status.textContent = "Starting the C compiler…";
   /* yap_embed.js sets YapWasm. index.html loads that file first.

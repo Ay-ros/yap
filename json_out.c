@@ -370,8 +370,6 @@ void json_ok(Stmt *program) {
   }
   jb_raw("\",\"listing\":");
   jb_json(listing_buf);
-  jb_raw(",\"writeup\":");
-  jb_json("See the hex table. ALU words are the math. yap is LD (opcode 0x37), not LB. The printed text is still in the parser output.");
   jb_raw(",\"run\":{\"output\":[");
   for (i = 0; i < run_n; i++) {
     if (i) jb_ch(',');

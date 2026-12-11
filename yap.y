@@ -339,10 +339,22 @@ Stmt *parse_program(void) {
   return program_ast;
 }
 
+/* * and / sit above + and -, same as term versus expression up above.
+   spell_side looks at this when it decides a side needs parentheses. */
 static int prec(char op) { return (op == '*' || op == '/') ? 2 : 1; }
 
 void spell_expr(const Expr *e, char *out, size_t cap);
 
+/* One side of a + - * /. A number, name, or character is written as-is.
+   A nested operation gets parentheses when reading it straight through
+   would group it the wrong way:
+   - a looser child, like (a + b) * c
+   - the right child at the same level, so a - (b - c) stays different
+     from (a - b) - c
+   - the left child too, when the parent itself is - or /, so a chain
+     shows the left grouping: (a - b) - c
+   + and * leave a left chain alone, so a + b + c stays flat.
+   json_out.c and codegen.c call spell_expr, and that calls this. */
 static void spell_side(const Expr *child, char parent, int is_right, char *out, size_t cap) {
   char inner[256];
   int tighter, same, wrap;
@@ -369,16 +381,26 @@ static void spell_side(const Expr *child, char parent, int is_right, char *out, 
   }
 }
 
+/* Walk one expression node and write the text the page shows.
+   json_out.c uses it for the flow-chart titles. codegen.c uses the
+   same text in the instruction comments. Kind comes from the grammar:
+   S string, N number, C character, I name, and anything else is a
+   binary + - * / built by expr_bin. */
 void spell_expr(const Expr *e, char *out, size_t cap) {
   char left[256], right[256], num[32];
   if (!e) {
     copy_str(out, cap, "");
     return;
   }
+  /* The quotes were already removed in yap.l. Callers that want them
+     back, like a yap "hello" title in json_out.c, add them themselves. */
   if (e->kind == 'S') {
     copy_str(out, cap, e->name);
     return;
   }
+  /* Digits come off the value backwards, into tmp, then get copied
+     back in order. A source number is never negative (no unary minus),
+     but a computed value can be, so the minus is handled here. */
   if (e->kind == 'N') {
     long long v = e->value;
     int n = 0;
@@ -407,6 +429,8 @@ void spell_expr(const Expr *e, char *out, size_t cap) {
     copy_str(out, cap, num);
     return;
   }
+  /* 'A' was stored as 65. Put the quotes back, and the escapes yap.l
+     accepted: newline, tab, backslash, and a quote. */
   if (e->kind == 'C') {
     unsigned char c = (unsigned char)e->value;
     char shown[8];
@@ -429,10 +453,13 @@ void spell_expr(const Expr *e, char *out, size_t cap) {
     copy_str(out, cap, shown);
     return;
   }
+  /* A variable. The name is the whole text. */
   if (e->kind == 'I') {
     copy_str(out, cap, e->name);
     return;
   }
+  /* Left, then " op ", then right. spell_side adds parentheses
+     only on the side that needs them. */
   spell_side(e->left, e->op, 0, left, sizeof left);
   spell_side(e->right, e->op, 1, right, sizeof right);
   copy_str(out, cap, left);
