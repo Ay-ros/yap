@@ -24,7 +24,7 @@ static void emit_ins(void) {
   *in = scratch;
 }
 
-static void emit_daddiu(int rt, int rs, int imm, int line, const char *comment, const char *addr) {
+static void emit_daddiu(int rt, int rs, int imm, int line, const char *addr) {
   if (!fits_imm(imm)) {
     failf(line, 0, "Syntax error: immediate %d does not fit in 16 bits (DADDIU). -800 aura.", imm);
     return;
@@ -37,12 +37,11 @@ static void emit_daddiu(int rt, int rs, int imm, int line, const char *comment, 
   scratch.rs = rs;
   scratch.imm = imm;
   scratch.line = line;
-  copy_str(scratch.comment, sizeof scratch.comment, comment);
   if (addr) copy_str(scratch.addr_label, sizeof scratch.addr_label, addr);
   emit_ins();
 }
 
-static void emit_r(const char *mn, int rd, int rs, int rt, int line, const char *comment) {
+static void emit_r(const char *mn, int rd, int rs, int rt, int line) {
   clear_ins();
   scratch.form = 'R';
   copy_str(scratch.mnemonic, sizeof scratch.mnemonic, mn);
@@ -50,7 +49,6 @@ static void emit_r(const char *mn, int rd, int rs, int rt, int line, const char 
   scratch.rs = rs;
   scratch.rt = rt;
   scratch.line = line;
-  copy_str(scratch.comment, sizeof scratch.comment, comment);
   scratch.op = 0;
   if (eq(mn, "DADDU")) {
     scratch.funct = 0x2d;
@@ -70,7 +68,7 @@ static void emit_r(const char *mn, int rd, int rs, int rt, int line, const char 
 
 /* Store the register into the name's .data slot. Without this,
    the later LD in a yap would read zeros. encode.c prints the label. */
-static void emit_sd(int rt, int offset, int line, const char *comment, const char *label) {
+static void emit_sd(int rt, int offset, int line, const char *label) {
   if (!fits_imm(offset)) {
     failf(line, 0, "Syntax error: immediate %d does not fit in 16 bits (SD). -800 aura.", offset);
     return;
@@ -83,7 +81,6 @@ static void emit_sd(int rt, int offset, int line, const char *comment, const cha
   scratch.rs = 0;
   scratch.imm = offset;
   scratch.line = line;
-  copy_str(scratch.comment, sizeof scratch.comment, comment);
   if (label) copy_str(scratch.addr_label, sizeof scratch.addr_label, label);
   emit_ins();
 }
@@ -92,19 +89,13 @@ static void emit_sd(int rt, int offset, int line, const char *comment, const cha
    find_sym is symtab.c. The address was fixed when the name was allocated. */
 static void store_var(const char *name, int reg, int line) {
   int idx;
-  char comment[80];
   if (g_failed) return;
   idx = find_sym(name);
   if (idx < 0) return;
-  copy_str(comment, sizeof comment, "store ");
-  {
-    size_t n = 6;
-    copy_str(comment + n, sizeof comment - n, name);
-  }
-  emit_sd(reg, syms[idx].addr, line, comment, name);
+  emit_sd(reg, syms[idx].addr, line, name);
 }
 
-static void emit_ld(int rt, int offset, int line, const char *comment, const char *label) {
+static void emit_ld(int rt, int offset, int line, const char *label) {
   clear_ins();
   scratch.form = 'I';
   copy_str(scratch.mnemonic, sizeof scratch.mnemonic, "LD");
@@ -113,17 +104,16 @@ static void emit_ld(int rt, int offset, int line, const char *comment, const cha
   scratch.rs = 0;
   scratch.imm = offset;
   scratch.line = line;
-  copy_str(scratch.comment, sizeof scratch.comment, comment);
   if (label) copy_str(scratch.addr_label, sizeof scratch.addr_label, label);
   emit_ins();
 }
 
 /* DADDIU only holds -32768..32767. A bigger number goes in the data
    area machine.c started after the names, and we LD it from there. */
-static void load_const(int dest, int64_t value, int line, const char *comment) {
+static void load_const(int dest, int64_t value, int line) {
   if (g_failed) return;
   if (fits_imm(value)) {
-    emit_daddiu(dest, 0, (int)value, line, comment, NULL);
+    emit_daddiu(dest, 0, (int)value, line, NULL);
     return;
   }
   if (nwide >= WIDE_MAX || data_cursor > 32760) {
@@ -132,7 +122,7 @@ static void load_const(int dest, int64_t value, int line, const char *comment) {
   }
   wide_val[nwide] = value;
   wide_addr[nwide] = data_cursor;
-  emit_ld(dest, data_cursor, line, comment, NULL);
+  emit_ld(dest, data_cursor, line, NULL);
   data_cursor += 8;
   nwide++;
 }
@@ -154,7 +144,7 @@ static int as_reg(Expr *node, int line) {
   if (node->kind == 'N' || node->kind == 'C') {
     if (node->value == 0) return 0;
     t = alloc_temp();
-    load_const(t, node->value, line, "");
+    load_const(t, node->value, line);
     return t;
   }
   if (node->kind == 'I') return reg_of(node);
@@ -167,20 +157,14 @@ static int eval_expr(Expr *node, int dest, int line) {
   if (node->kind == 'N' || node->kind == 'C') {
     if (dest < 0) d = alloc_temp();
     else d = dest;
-    load_const(d, node->value, line, "");
+    load_const(d, node->value, line);
     return d;
   }
   if (node->kind == 'I') {
     int r = reg_of(node);
     if (g_failed) return 0;
     if (dest >= 0 && dest != r) {
-      char comment[80];
-      copy_str(comment, sizeof comment, "copy ");
-      {
-        size_t n = 5;
-        copy_str(comment + n, sizeof comment - n, node->name);
-      }
-      emit_daddiu(dest, r, 0, line, comment, NULL);
+      emit_daddiu(dest, r, 0, line, NULL);
       return dest;
     }
     return r;
@@ -193,7 +177,7 @@ static int eval_expr(Expr *node, int dest, int line) {
       left = as_reg(node->left, line);
       if (dest < 0) d = alloc_temp();
     else d = dest;
-      emit_daddiu(d, left, (int)imm, line, "", NULL);
+      emit_daddiu(d, left, (int)imm, line, NULL);
       return d;
     }
   }
@@ -201,26 +185,26 @@ static int eval_expr(Expr *node, int dest, int line) {
     right = as_reg(node->right, line);
     if (dest < 0) d = alloc_temp();
     else d = dest;
-    emit_daddiu(d, right, (int)node->left->value, line, "", NULL);
+    emit_daddiu(d, right, (int)node->left->value, line, NULL);
     return d;
   }
   if (node->op == '-' && node->left && node->left->kind == 'N' && fits_imm(node->left->value)) {
     right = as_reg(node->right, line);
     tmp = alloc_temp();
-    emit_daddiu(tmp, 0, (int)node->left->value, line, "", NULL);
+    emit_daddiu(tmp, 0, (int)node->left->value, line, NULL);
     if (dest < 0) d = alloc_temp();
     else d = dest;
-    emit_r("DSUBU", d, tmp, right, line, "");
+    emit_r("DSUBU", d, tmp, right, line);
     return d;
   }
   left = as_reg(node->left, line);
   right = as_reg(node->right, line);
       if (dest < 0) d = alloc_temp();
       else d = dest;
-  if (node->op == '+') emit_r("DADDU", d, left, right, line, "");
-  else if (node->op == '-') emit_r("DSUBU", d, left, right, line, "");
-  else if (node->op == '*') emit_r("DMUL", d, left, right, line, "");
-  else emit_r("DDIV", d, left, right, line, "");
+  if (node->op == '+') emit_r("DADDU", d, left, right, line);
+  else if (node->op == '-') emit_r("DSUBU", d, left, right, line);
+  else if (node->op == '*') emit_r("DMUL", d, left, right, line);
+  else emit_r("DDIV", d, left, right, line);
   return d;
 }
 
@@ -241,22 +225,12 @@ static void gen_stmt(Stmt *s) {
     begin_stmt();
     if (s->has_string) {
       int t = alloc_temp();
-      char comment[200];
-      copy_str(comment, sizeof comment, "yap \"");
-      {
-        size_t n = 5;
-        copy_str(comment + n, sizeof comment - n, s->text);
-        n = 0;
-        while (comment[n]) n++;
-        copy_str(comment + n, sizeof comment - n, "\"");
-      }
-      if (s->str_label[0]) emit_ld(t, s->str_addr, s->line, comment, s->str_label);
-      else emit_ld(t, s->str_addr, s->line, comment, NULL);
+      if (s->str_label[0]) emit_ld(t, s->str_addr, s->line, s->str_label);
+      else emit_ld(t, s->str_addr, s->line, NULL);
       return;
     }
     if (s->expr && s->expr->kind == 'I') {
       int idx = find_sym(s->expr->name);
-      char comment[80];
       if (idx < 0) {
         failf(s->expr->line, s->expr->col, "Syntax error: %s has not been declared. -400 aura.", s->expr->name);
         return;
@@ -265,19 +239,14 @@ static void gen_stmt(Stmt *s) {
         failf(s->expr->line, s->expr->col, "Syntax error: %s has no value yet. -250 aura.", s->expr->name);
         return;
       }
-      copy_str(comment, sizeof comment, "yap ");
-      {
-        size_t n = 4;
-        copy_str(comment + n, sizeof comment - n, s->expr->name);
-      }
-      emit_ld(syms[idx].reg, syms[idx].addr, s->line, comment, s->expr->name);
+      emit_ld(syms[idx].reg, syms[idx].addr, s->line, s->expr->name);
       return;
     }
     if (s->expr) {
       int r = eval_expr(s->expr, -1, s->line);
       if (g_failed) return;
-      emit_sd(r, yap_slot_addr, s->line, "yap", yap_slot_label);
-      emit_ld(r, yap_slot_addr, s->line, "yap", yap_slot_label);
+      emit_sd(r, yap_slot_addr, s->line, yap_slot_label);
+      emit_ld(r, yap_slot_addr, s->line, yap_slot_label);
     }
     return;
   }

@@ -84,7 +84,6 @@ typedef struct {
   int imm;
   int shamt, funct, op;
   int line;
-  char comment[96];
   char addr_label[NAME_MAX + 1];
   uint32_t word;
 } Ins;

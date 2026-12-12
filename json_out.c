@@ -84,8 +84,6 @@ void json_ok(Stmt *program) {
     jb_json(src);
     jb_raw(",\"asm\":");
     jb_json(resolved);
-    jb_raw(",\"comment\":");
-    jb_json(code[i].comment);
     jb_raw(",\"binary\":");
     jb_json(binary);
     jb_raw(",\"hex\":");
@@ -206,20 +204,6 @@ void json_ok(Stmt *program) {
     {
       const char *p = edu;
       while (*p) jb_ch(*p++);
-    }
-    if (code[i].comment[0]) {
-      jb_raw("    ; ");
-      {
-        const char *p = code[i].comment;
-        while (*p) {
-          if (*p == '\\' || *p == '"') {
-            jb_ch('\\');
-            jb_ch(*p);
-          } else if (*p == '\n') jb_raw("\\n");
-          else jb_ch(*p);
-          p++;
-        }
-      }
     }
     jb_raw("\\n");
   }
