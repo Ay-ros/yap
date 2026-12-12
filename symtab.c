@@ -37,7 +37,7 @@ int sym_is_char(const char *name) {
 }
 
 /* First name is R1 at address 0, next is R2 at 8, and so on.
-   R0 stays 0. Temps start at R10 in alloc_temp. */
+   R0 stays 0. Temps take the lowest free register in alloc_temp. */
 int alloc_var(const char *name, int is_char) {
   int r;
   if (next_var > 31) {
@@ -71,10 +71,10 @@ int find_sym(const char *name) {
   return -1;
 }
 
-/* Scratch register for one expression, like the R10 in 'A' + 1.
+/* Scratch register for one expression.
    begin_stmt clears these so the next line can reuse them. */
 int alloc_temp(void) {
-  int r = next_var > 10 ? next_var : 10;
+  int r = 1;
   while (r <= 31 && (var_has_reg(r) || temp_used[r])) r++;
   if (r > 31) {
     failf(0, 0, "Syntax error: expression is too deep for the registers. -600 aura.");
