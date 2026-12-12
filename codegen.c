@@ -223,7 +223,8 @@ void gen_list(Stmt *s) {
 }
 
 /* One statement from yap.y.
-   'Y' is yap: a string or a name becomes LD, other math just runs.
+   'Y' is yap: a string or a name becomes LD. Other math is stored
+   in yapval with SD, then loaded with LD, so print is still a load.
    '=' is a later assignment. 'A' and 'C' are aura and npc.
    Each of those stores with SD so a later yap can load the value. */
 static void gen_stmt(Stmt *s) {
@@ -263,7 +264,12 @@ static void gen_stmt(Stmt *s) {
       emit_ld(syms[idx].reg, syms[idx].addr, s->line, comment, s->expr->name);
       return;
     }
-    if (s->expr) eval_expr(s->expr, -1, s->line);
+    if (s->expr) {
+      int r = eval_expr(s->expr, -1, s->line);
+      if (g_failed) return;
+      emit_sd(r, yap_slot_addr, s->line, "yap", yap_slot_label);
+      emit_ld(r, yap_slot_addr, s->line, "yap", yap_slot_label);
+    }
     return;
   }
   if (s->kind == '=') {

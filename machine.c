@@ -10,6 +10,9 @@ int data_cursor;
 int64_t wide_val[WIDE_MAX];
 int wide_addr[WIDE_MAX];
 int nwide;
+int yap_slot_on;
+int yap_slot_addr;
+char yap_slot_label[16];
 
 
 static int count_decls(Stmt *s) {
@@ -116,6 +119,55 @@ static void wide_label(char *out, size_t cap, int64_t v) {
   out[p] = 0;
 }
 
+static int slot_label_taken(Stmt *prog, const char *label) {
+  Stmt *s;
+  if (label_taken(prog, label)) return 1;
+  for (s = prog; s; s = s->next) {
+    if ((s->kind == 'A' || s->kind == 'C') && eq(s->name, label)) return 1;
+  }
+  return 0;
+}
+
+/* An expression yap has no name to load. Give it one shared .data
+   cell, after the names and strings, so codegen can SD the result
+   and then LD it the same way a named yap prints. */
+void place_yap_slot(Stmt *s) {
+  Stmt *head = s;
+  int n;
+  yap_slot_on = 0;
+  yap_slot_addr = 0;
+  yap_slot_label[0] = 0;
+  for (; s; s = s->next) {
+    if (s->kind == 'Y' && !s->has_string && s->expr && s->expr->kind != 'I') {
+      yap_slot_on = 1;
+      break;
+    }
+  }
+  if (!yap_slot_on) return;
+  copy_str(yap_slot_label, sizeof yap_slot_label, "yapval");
+  if (slot_label_taken(head, yap_slot_label)) {
+    for (n = 2; n < 10000; n++) {
+      char tmp[8];
+      int i = 0;
+      int k = 6;
+      int v = n;
+      copy_str(yap_slot_label, sizeof yap_slot_label, "yapval");
+      while (v && i < 7) {
+        tmp[i++] = (char)('0' + (v % 10));
+        v /= 10;
+      }
+      while (i > 0 && k + 1 < (int)sizeof yap_slot_label) yap_slot_label[k++] = tmp[--i];
+      yap_slot_label[k] = 0;
+      if (!slot_label_taken(head, yap_slot_label)) break;
+    }
+  }
+  yap_slot_addr = data_cursor;
+  data_cursor += 8;
+  if (data_cursor > 32767) {
+    failf(0, 0, "Syntax error: too many values for a 16-bit address. -700 aura.");
+  }
+}
+
 /* The memory table. Strings first, then numbers too big for DADDIU.
    push_mem stops if we run out of rows instead of dropping one quietly. */
 void build_data(Stmt *program) {
@@ -150,6 +202,18 @@ void build_data(Stmt *program) {
       copy_str(label + L, sizeof label - L, "\"");
     }
     push_mem(s->str_addr, textb, size, label, s->line, s->col);
+    if (g_failed) return;
+  }
+  if (yap_slot_on) {
+    char label[40];
+    memset(buf, 0, sizeof buf);
+    copy_str(label, sizeof label, yap_slot_label);
+    {
+      size_t L = 0;
+      while (label[L]) L++;
+      copy_str(label + L, sizeof label - L, ": .dword");
+    }
+    push_mem(yap_slot_addr, buf, 8, label, 0, 0);
     if (g_failed) return;
   }
   for (w = 0; w < nwide; w++) {

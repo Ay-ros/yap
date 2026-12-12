@@ -40,6 +40,7 @@ char *compile_input(void) {
     return json_buf;
   }
   place_strings(program); /* machine.c, string slots after the names */
+  place_yap_slot(program); /* one .data cell so an expression yap can LD */
   gen_list(program);      /* codegen.c picks the instructions */
   if (g_failed) {
     json_err();

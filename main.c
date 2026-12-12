@@ -51,6 +51,10 @@ static void test_all(void) {
   check("store result", contains(json, "\"mnemonic\":\"SD\"") && contains(json, "FC090040"));
   check("yap is not LB", !contains(json, "\"mnemonic\":\"LB\""));
 
+  load_source("lockin\nyap 5 + 2 periodt\npeacout\n");
+  json = yap_compile();
+  check("expression yap stores then loads", contains(json, "\"ok\":true") && contains(json, "\"output\":[\"7\"]") && contains(json, "SD R12, yapval(R0)") && contains(json, "LD R12, yapval(R0)") && contains(json, "yapval: .dword"));
+
   load_source("lockin\naura a fr 2 periodt\naura b fr 3 periodt\naura c fr 4 periodt\naura x fr a + b * c periodt\naura y fr (a + b) * c periodt\npeacout\n");
   json = yap_compile();
   check("precedence", contains(json, "\"name\":\"x\",\"value\":14") && contains(json, "\"name\":\"y\",\"value\":20"));

@@ -144,6 +144,9 @@ extern int data_cursor;
 extern int64_t wide_val[WIDE_MAX];
 extern int wide_addr[WIDE_MAX];
 extern int nwide;
+extern int yap_slot_on;
+extern int yap_slot_addr;
+extern char yap_slot_label[16];
 
 void copy_str(char *dst, size_t cap, const char *src);
 int eq(const char *a, const char *b);
@@ -186,6 +189,7 @@ void build_listing(void);
 extern char listing_buf[65536];
 
 void place_strings(Stmt *program);
+void place_yap_slot(Stmt *program);
 void build_data(Stmt *program);
 void eval_program(Stmt *program);
 
