@@ -284,7 +284,10 @@ Stmt *parse_program(void) {
   return program_ast;
 }
 
-static int prec(char op) { return (op == '*' || op == '/') ? 2 : 1; }
+static int prec(char op) {
+  if (op == '*' || op == '/') return 2;
+  else return 1;
+}
 
 void spell_expr(const Expr *e, char *out, size_t cap);
 

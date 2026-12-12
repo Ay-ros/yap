@@ -168,7 +168,8 @@ static void test_all(void) {
 int main(int argc, char **argv) {
   if (argc > 1 && eq(argv[1], "--test")) {
     test_all();
-    return g_failures ? 1 : 0;
+    if (g_failures) return 1;
+    return 0;
   }
   if (argc < 2) {
     printf("YAP compiler (C)\n  yap.exe --test\n  yap.exe program.yap\n");
@@ -189,7 +190,8 @@ int main(int argc, char **argv) {
     if (argc > 2 && eq(argv[2], "--json")) {
       fputs(json, stdout);
       fputc('\n', stdout);
-      return contains(json, "\"ok\":true") ? 0 : 1;
+      if (contains(json, "\"ok\":true")) return 0;
+      return 1;
     }
     if (!contains(json, "\"ok\":true")) {
       printf("%s\n", json);

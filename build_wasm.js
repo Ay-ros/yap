@@ -87,7 +87,9 @@ const js = `(function () {
     return { compile: compile };
   });
   /* index.html loads this file, then main.js. It waits on YapWasm.ready. */
-  const root = typeof globalThis !== "undefined" ? globalThis : this;
+  let root;
+  if (typeof globalThis !== "undefined") root = globalThis;
+  else root = this;
   root.YapWasm = { ready: ready };
 })();
 `;

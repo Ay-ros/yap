@@ -49,7 +49,8 @@ void *realloc(void *p, size_t n) {
   old = ((size_t *)p)[-1];
   q = malloc(n);
   if (!q) return 0;
-  memcpy(q, p, old < n ? old : n);
+  if (old < n) memcpy(q, p, old);
+  else memcpy(q, p, n);
   return q;
 }
 
@@ -188,7 +189,8 @@ void failf(int line, int col, const char *fmt, ...) {
       int n = 0;
       unsigned u;
       int neg = v < 0;
-      u = neg ? (unsigned)(-v) : (unsigned)v;
+      if (neg) u = (unsigned)(-v);
+      else u = (unsigned)v;
       if (u == 0) tmp[n++] = '0';
       while (u && n < 14) {
         tmp[n++] = (char)('0' + (u % 10));
@@ -307,7 +309,8 @@ void line_text(int line, char *out, size_t cap) {
     return;
   }
   start = line_off[line - 1];
-  end = (line < line_count) ? line_off[line] : start;
+  if (line < line_count) end = line_off[line];
+  else end = start;
   if (line < line_count) {
     end = line_off[line];
     if (end > start && input_buf[end - 1] == '\n') end--;

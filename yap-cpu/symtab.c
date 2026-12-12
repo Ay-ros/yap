@@ -60,7 +60,9 @@ int find_var(const char *name) {
 }
 
 int alloc_temp(void) {
-  int r = next_var > 10 ? next_var : 10;
+  int r;
+  if (next_var > 10) r = next_var;
+  else r = 10;
   while (r <= 31 && (r == 14 || var_has_reg(r) || temp_used[r])) r++;
   if (r > 31) {
     failf(0, 0, "Syntax error: expression is too deep for the registers. -600 aura.");

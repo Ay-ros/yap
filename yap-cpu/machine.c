@@ -149,6 +149,11 @@ static int read_u64(const uint8_t *ram, int addr, uint64_t *out) {
   return 1;
 }
 
+static int64_t reg_value(const int64_t *reg, int r) {
+  if (r == 0) return 0;
+  else return reg[r];
+}
+
 void run_machine(void) {
   uint8_t ram[65536];
   int64_t reg[32];
@@ -166,7 +171,7 @@ void run_machine(void) {
     for (b = 0; b < memrows[i].len; b++) ram[memrows[i].addr + b] = memrows[i].bytes[b];
   }
 
-#define RGET(r) ((r) == 0 ? 0 : reg[r])
+#define RGET(r) reg_value(reg, r)
 #define RSET(r, v) do { if ((r) != 0) reg[r] = (int64_t)(v); } while (0)
 
   while (pc >= 0 && pc < end) {

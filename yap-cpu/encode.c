@@ -41,10 +41,20 @@ void group_bits(uint32_t word, int is_i, char parts[6][17], int *nparts) {
   char bits[33];
   int cuts_i[4] = {6, 5, 5, 16};
   int cuts_r[6] = {6, 5, 5, 5, 5, 6};
-  int *cuts = is_i ? cuts_i : cuts_r;
-  int n = is_i ? 4 : 6;
+  int *cuts;
+  int n;
   int i, at = 0;
-  for (i = 31; i >= 0; i--) bits[31 - i] = ((word >> i) & 1) ? '1' : '0';
+  if (is_i) {
+    cuts = cuts_i;
+    n = 4;
+  } else {
+    cuts = cuts_r;
+    n = 6;
+  }
+  for (i = 31; i >= 0; i--) {
+    if ((word >> i) & 1) bits[31 - i] = '1';
+    else bits[31 - i] = '0';
+  }
   bits[32] = 0;
   for (i = 0; i < n; i++) {
     int c;
@@ -106,7 +116,8 @@ void asm_resolved(const Ins *in, char *out, size_t cap) {
       copy_str(out + p, cap - p, ", #");
       p = 0;
       while (out[p]) p++;
-      u = neg ? (unsigned)(-v) : (unsigned)v;
+      if (neg) u = (unsigned)(-v);
+      else u = (unsigned)v;
       if (u == 0) tmp[n++] = '0';
       while (u && n < 14) {
         tmp[n++] = (char)('0' + (u % 10));
@@ -119,14 +130,17 @@ void asm_resolved(const Ins *in, char *out, size_t cap) {
     return;
   }
   if (eq(in->mnemonic, "SD") || eq(in->mnemonic, "LD")) {
-    copy_str(out, cap, eq(in->mnemonic, "LD") ? "LD " : "SD ");
+    if (eq(in->mnemonic, "LD")) copy_str(out, cap, "LD ");
+    else copy_str(out, cap, "SD ");
     {
       size_t p = 3;
       char num[16];
       int v = in->imm;
       int n = 0;
       char tmp[16];
-      unsigned u = v < 0 ? 0 : (unsigned)v;
+      unsigned u;
+      if (v < 0) u = 0;
+      else u = (unsigned)v;
       copy_str(out + p, cap - p, a);
       p = 0;
       while (out[p]) p++;
@@ -159,7 +173,9 @@ void asm_resolved(const Ins *in, char *out, size_t cap) {
   if (eq(in->mnemonic, "BEQ") || eq(in->mnemonic, "BNE")) {
     int v = in->imm;
     int neg = v < 0;
-    unsigned u = neg ? (unsigned)(-v) : (unsigned)v;
+    unsigned u;
+    if (neg) u = (unsigned)(-v);
+    else u = (unsigned)v;
     char tmp[16];
     int n = 0;
     reg_txt(in->rs, a);

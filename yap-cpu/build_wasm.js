@@ -62,7 +62,9 @@ const js = `(function () {
     }
     return { compile: compile };
   });
-  const root = typeof globalThis !== "undefined" ? globalThis : this;
+  let root;
+  if (typeof globalThis !== "undefined") root = globalThis;
+  else root = this;
   root.YapWasm = { ready: ready };
 })();
 `;

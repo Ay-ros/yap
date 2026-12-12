@@ -92,9 +92,8 @@
       else if (lex.startsWith('"')) html += '<span class="str">' + safe + "</span>";
       else if (lex.startsWith("'")) html += '<span class="str">' + safe + "</span>";
       else if (/^[A-Za-z_]/.test(lex)) {
-        html += /^(aura|npc|fr|yap|periodt|lockin|peacout)$/.test(lex)
-          ? '<span class="kw">' + safe + "</span>"
-          : safe;
+        if (/^(aura|npc|fr|yap|periodt|lockin|peacout)$/.test(lex)) html += '<span class="kw">' + safe + "</span>";
+        else html += safe;
       } else if (/^\d/.test(lex)) html += '<span class="num">' + safe + "</span>";
       else if ("+-*/=<>!".includes(lex) || lex.length === 2) html += '<span class="op">' + safe + "</span>";
       else html += safe;
@@ -107,14 +106,20 @@
     gutter.innerHTML = lines.map((_, i) => {
       const n = i + 1;
       const bad = result && !result.ok && result.error.line === n;
-      return '<span class="' + (bad ? "is-bad" : "") + '" data-line="' + n + '">' + n + "</span>";
+      let badClass = "";
+      if (bad) badClass = "is-bad";
+      return '<span class="' + badClass + '" data-line="' + n + '">' + n + "</span>";
     }).join("");
     backdrop.innerHTML = lines.map((line, i) => {
       const n = i + 1;
+      let hotClass = "";
+      let badClass = "";
+      if (hotLine === n) hotClass = "is-hot";
+      if (result && !result.ok && result.error.line === n) badClass = "is-bad";
       const cls = [
         "ln",
-        hotLine === n ? "is-hot" : "",
-        result && !result.ok && result.error.line === n ? "is-bad" : ""
+        hotClass,
+        badClass
       ].filter(Boolean).join(" ");
       return '<span class="' + cls + '" data-line="' + n + '">' + highlightLine(line) + "</span>";
     }).join("");
@@ -183,7 +188,8 @@
     let lastLine = null;
     rows.forEach((row, index) => {
       const tr = document.createElement("tr");
-      tr.dataset.line = row.line ? String(row.line) : "";
+      if (row.line) tr.dataset.line = String(row.line);
+      else tr.dataset.line = "";
       tr.dataset.index = String(index);
       if (index === selected) tr.classList.add("is-on");
       if (row.line && row.line === hotLine) tr.classList.add("is-hot");
@@ -251,12 +257,14 @@
       }
     }
     if (!result.ok) {
-      const where = result.error.line ? "line " + result.error.line + ": " : "";
+      let where = "";
+      if (result.error.line) where = "line " + result.error.line + ": ";
       runBox.append(node("p", "err", where + result.error.message));
       return;
     }
     if (result.runError) {
-      const where = result.runError.line ? "line " + result.runError.line + ": " : "";
+      let where = "";
+      if (result.runError.line) where = "line " + result.runError.line + ": ";
       runBox.append(node("p", "err", where + result.runError.message));
     }
     if (result.run.env.length) {
@@ -297,7 +305,8 @@
     renderHex(next.rows);
     renderMemory(next.memory);
     renderTokens(next.tokens, next.symbols);
-    renderInspect(selected >= 0 ? next.rows[selected] : null);
+    if (selected >= 0) renderInspect(next.rows[selected]);
+    else renderInspect(null);
     source.scrollTop = sourceTop;
     syncScroll();
     story.scrollTop = storyTop;
@@ -366,7 +375,8 @@
     const overflow = story.scrollHeight - story.clientHeight > 4;
     const atBottom = overflow && story.scrollTop + story.clientHeight >= story.scrollHeight - 8;
     const navBottom = document.getElementById("jumps").getBoundingClientRect().bottom;
-    const navLine = navBottom > 0 && navBottom < 220 ? Math.max(120, navBottom + 48) : 120;
+    let navLine = 120;
+    if (navBottom > 0 && navBottom < 220) navLine = Math.max(120, navBottom + 48);
     let current = force || jumpNames[0];
     if (!force) {
       if (atBottom) current = jumpNames[jumpNames.length - 1];
@@ -411,7 +421,8 @@
       selected = Number(row.dataset.index);
       document.querySelectorAll("#hex-body tr").forEach((tr) => tr.classList.remove("is-on"));
       row.classList.add("is-on");
-      renderInspect(result && result.ok ? result.rows[selected] : null);
+      if (result && result.ok) renderInspect(result.rows[selected]);
+      else renderInspect(null);
       return;
     }
     const lineEl = event.target.closest("[data-line]");
@@ -424,12 +435,15 @@
     let start = 0;
     for (let i = 0; i < line - 1 && i < lines.length; i += 1) start += lines[i].length + 1;
     source.focus();
-    source.setSelectionRange(start, start + (lines[line - 1] ? lines[line - 1].length : 0));
+    let lineLen = 0;
+    if (lines[line - 1]) lineLen = lines[line - 1].length;
+    source.setSelectionRange(start, start + lineLen);
   });
 
   document.body.addEventListener("mouseover", (event) => {
     const lineEl = event.target.closest("[data-line]");
-    hotLine = lineEl && lineEl.dataset.line ? Number(lineEl.dataset.line) : 0;
+    if (lineEl && lineEl.dataset.line) hotLine = Number(lineEl.dataset.line);
+    else hotLine = 0;
     applyHot();
   });
 
@@ -470,8 +484,13 @@
     splitter.setAttribute("aria-valuenow", String(width));
     splitter.setAttribute("aria-valuemax", String(sideMax()));
     const expanded = width >= sideWide() - 16;
-    paneExpand.setAttribute("aria-pressed", expanded ? "true" : "false");
-    paneExpand.textContent = expanded ? "Narrow" : "Expand";
+    if (expanded) {
+      paneExpand.setAttribute("aria-pressed", "true");
+      paneExpand.textContent = "Narrow";
+    } else {
+      paneExpand.setAttribute("aria-pressed", "false");
+      paneExpand.textContent = "Expand";
+    }
     if (save) {
       try { localStorage.setItem(SIDE_KEY, String(width)); } catch (err) {}
     }
@@ -540,7 +559,8 @@
   paneExpand.addEventListener("click", () => {
     if (sideQuery.matches) return;
     const now = sourcePane.getBoundingClientRect().width;
-    setSide(now >= sideWide() - 16 ? sideEqual() : sideWide(), true);
+    if (now >= sideWide() - 16) setSide(sideEqual(), true);
+    else setSide(sideWide(), true);
   });
 
   window.addEventListener("resize", applySide);

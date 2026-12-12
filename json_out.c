@@ -44,7 +44,8 @@ void json_ok(Stmt *program) {
     jb_raw(",\"reg\":");
     jb_ll(syms[i].reg);
     jb_raw(",\"type\":");
-    jb_json(syms[i].is_char ? "npc" : "aura");
+    if (syms[i].is_char) jb_json("npc");
+    else jb_json("aura");
     jb_ch('}');
   }
   jb_raw("],\"rows\":[");
@@ -99,7 +100,8 @@ void json_ok(Stmt *program) {
       char hint[32];
       if (p) jb_ch(',');
       jb_raw("{\"name\":");
-      jb_json(is_i ? names_i[p] : names_r[p]);
+      if (is_i) jb_json(names_i[p]);
+      else jb_json(names_r[p]);
       jb_raw(",\"bits\":");
       jb_json(parts[p]);
       jb_raw(",\"hint\":");
@@ -112,7 +114,9 @@ void json_ok(Stmt *program) {
         char tmp[16];
         int n = 0;
         int neg = v < 0;
-        unsigned long long u = neg ? (unsigned long long)(-v) : (unsigned long long)v;
+        unsigned long long u;
+        if (neg) u = (unsigned long long)(-v);
+        else u = (unsigned long long)v;
         int k = 0;
         if (u == 0) tmp[n++] = '0';
         while (u && n < 14) {

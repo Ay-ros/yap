@@ -16,7 +16,9 @@ const types = {
 
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
-  const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
+  let rel;
+  if (urlPath === "/") rel = "index.html";
+  else rel = urlPath.replace(/^\/+/, "");
   const file = path.normalize(path.join(root, rel));
   if (file !== root && !file.startsWith(root + path.sep)) {
     res.writeHead(403);

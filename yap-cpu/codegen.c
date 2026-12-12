@@ -128,7 +128,8 @@ static int reg_of(const Expr *e) {
   int r = find_var(e->name);
   if (r < 0) failf(e->line, e->col, "Syntax error: %s has not been declared. -400 aura.", e->name);
   else if (!sym_ready(e->name)) failf(e->line, e->col, "Syntax error: %s has no value yet. -250 aura.", e->name);
-  return r < 0 ? 0 : r;
+  if (r < 0) return 0;
+  return r;
 }
 
 static int as_reg(Expr *node, int line);
@@ -161,7 +162,8 @@ static int eval_expr(Expr *node, int dest, int line) {
   char spell[192];
   if (g_failed || !node) return 0;
   if (node->kind == 'N' || node->kind == 'C') {
-    d = dest < 0 ? alloc_temp() : dest;
+    if (dest < 0) d = alloc_temp();
+    else d = dest;
     {
       char comment[64];
       char num[32];
@@ -192,17 +194,21 @@ static int eval_expr(Expr *node, int dest, int line) {
   }
   spell_expr(node, spell, sizeof spell);
   if ((node->op == '+' || node->op == '-') && node->right && node->right->kind == 'N' && node->left && node->left->kind != 'N') {
-    long long imm = node->op == '+' ? node->right->value : -node->right->value;
+    long long imm;
+    if (node->op == '+') imm = node->right->value;
+    else imm = -node->right->value;
     if (fits_imm(node->right->value) && fits_imm(imm)) {
       left = as_reg(node->left, line);
-      d = dest < 0 ? alloc_temp() : dest;
+      if (dest < 0) d = alloc_temp();
+    else d = dest;
       emit_daddiu(d, left, (int)imm, line, spell, NULL);
       return d;
     }
   }
   if (node->op == '+' && node->left && node->left->kind == 'N' && node->right && node->right->kind != 'N' && fits_imm(node->left->value)) {
     right = as_reg(node->right, line);
-    d = dest < 0 ? alloc_temp() : dest;
+    if (dest < 0) d = alloc_temp();
+    else d = dest;
     emit_daddiu(d, right, (int)node->left->value, line, spell, NULL);
     return d;
   }
@@ -220,13 +226,15 @@ static int eval_expr(Expr *node, int dest, int line) {
       }
       emit_daddiu(tmp, 0, (int)node->left->value, line, comment, NULL);
     }
-    d = dest < 0 ? alloc_temp() : dest;
+    if (dest < 0) d = alloc_temp();
+    else d = dest;
     emit_r("DSUBU", d, tmp, right, line, spell);
     return d;
   }
   left = as_reg(node->left, line);
   right = as_reg(node->right, line);
-  d = dest < 0 ? alloc_temp() : dest;
+      if (dest < 0) d = alloc_temp();
+      else d = dest;
   if (node->op == '+') emit_r("DADDU", d, left, right, line, spell);
   else if (node->op == '-') emit_r("DSUBU", d, left, right, line, spell);
   else if (node->op == '*') emit_r("DMUL", d, left, right, line, spell);
@@ -261,10 +269,13 @@ static void gen_stmt(Stmt *s) {
     }
     {
       int as_char = expr_is_char(s->expr);
-      int slot = as_char ? 0x1028 : 0x1010;
+      int slot;
+      if (as_char) slot = 0x1028;
+      else slot = 0x1010;
       int r = eval_expr(s->expr, -1, s->line);
       if (g_failed) return;
-      emit_daddiu(14, 0, slot, s->line, as_char ? "point R14 at the npc slot" : "point R14 at the print slot", NULL);
+      if (as_char) emit_daddiu(14, 0, slot, s->line, "point R14 at the npc slot", NULL);
+      else emit_daddiu(14, 0, slot, s->line, "point R14 at the print slot", NULL);
       spell_expr(s->expr, spell, sizeof spell);
       {
         char comment[200];
