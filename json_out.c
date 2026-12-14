@@ -77,6 +77,8 @@ void json_ok(Stmt *program) {
     jb_raw("{\"index\":");
     jb_ll(i);
     jb_raw(",\"pc\":");
+
+    // need to 
     jb_ll(i * 4);
     jb_raw(",\"line\":");
     jb_ll(code[i].line);
@@ -146,22 +148,32 @@ void json_ok(Stmt *program) {
     jb_raw("]}");
   }
   jb_raw("],\"memory\":[");
-  for (i = 0; i < nmem; i++) {
-    int b;
-    if (i) jb_ch(',');
-    jb_raw("{\"addr\":");
-    jb_ll(memrows[i].addr);
-    jb_raw(",\"hex\":");
-    jb_ch('"');
-    for (b = 0; b < memrows[i].len; b++) {
-      const char *digits = "0123456789ABCDEF";
-      if (b) jb_ch(' ');
-      jb_ch(digits[memrows[i].bytes[b] >> 4]);
-      jb_ch(digits[memrows[i].bytes[b] & 15]);
+  {
+    int first = 1;
+    for (i = 0; i < nmem; i++) {
+      int off;
+      for (off = 0; off < memrows[i].len; off += 8) {
+        int b;
+        const char *digits = "0123456789ABCDEF";
+        if (!first) jb_ch(',');
+        first = 0;
+        jb_raw("{\"addr\":");
+        jb_ll(memrows[i].addr + off);
+        jb_raw(",\"hex\":");
+        jb_ch('"');
+        for (b = 7; b >= 0; b--) {
+          int at = off + b;
+          unsigned v = 0;
+          if (at < memrows[i].len) v = memrows[i].bytes[at];
+          jb_ch(digits[v >> 4]);
+          jb_ch(digits[v & 15]);
+        }
+        jb_raw("\",\"label\":");
+        if (off == 0) jb_json(memrows[i].label);
+        else jb_json("");
+        jb_ch('}');
+      }
     }
-    jb_raw("\",\"label\":");
-    jb_json(memrows[i].label);
-    jb_ch('}');
   }
   jb_raw("],\"assembly\":");
   jb_ch('"');

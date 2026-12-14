@@ -95,7 +95,7 @@ flex -o lex.yy.c yap.l
 | `lex.yy.c` | Flex: scanner from `yap.l`. |
 | `yap.wasm` / `yap_embed.js` | `node build_wasm.js` (clang → wasm → base64 inside JS). |
 
-Use MSYS2 Flex and Bison (`C:\msys64\usr\bin\flex.exe`, `C:\msys64\usr\bin\bison.exe`), not the Flex-Windows installer. `gcc` is `C:\msys64\ucrt64\bin\gcc.exe`. On Windows, `long` is 32-bit, so the compiler uses `int64_t`.
+Use Flex Windows `win_flex.exe`, `win_bison.exe`, and its `gcc`. `build.bat` looks in `C:\Flex Windows`, then on PATH. Set `FLEX_WINDOWS` if that package is installed somewhere else. On Windows, `long` is 32-bit, so the compiler uses `int64_t`.
 
 ### Page only (no compiling here)
 
@@ -202,7 +202,7 @@ Desktop width is stored as `yap-side-width` in `localStorage`. The splitter is h
 
 ## How to run it
 
-Desktop compiler, from this folder, with [MSYS2](https://www.msys2.org/) providing `gcc`, `bison`, and `flex`:
+Desktop compiler, from this folder, with Flex Windows providing `bison` and `flex`, and [MSYS2](https://www.msys2.org/) providing `gcc`:
 
 ```
 bison --defines=y.tab.h -o y.tab.c yap.y

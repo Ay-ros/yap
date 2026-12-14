@@ -10,10 +10,26 @@ const sources = [
 ];
 const { execFileSync } = require("child_process");
 const fs = require("fs");
+const path = require("path");
 
+function flexWindowsDir() {
+  const roots = [];
+  if (process.env.FLEX_WINDOWS) roots.push(process.env.FLEX_WINDOWS);
+  roots.push("C:\\Flex Windows");
+  for (const root of roots) {
+    if (fs.existsSync(path.join(root, "win_bison.exe"))) return root;
+  }
+  const pathDirs = (process.env.PATH || "").split(";");
+  for (const dir of pathDirs) {
+    if (dir && fs.existsSync(path.join(dir, "win_bison.exe"))) return dir;
+  }
+  return "C:\\Flex Windows";
+}
+
+const flexRoot = flexWindowsDir();
 const clang = process.env.CLANG || "C:\\msys64\\ucrt64\\bin\\clang.exe";
-const flex = process.env.FLEX || "C:\\msys64\\usr\\bin\\flex.exe";
-const bison = process.env.BISON || "C:\\msys64\\usr\\bin\\bison.exe";
+const flex = process.env.FLEX || path.join(flexRoot, "win_flex.exe");
+const bison = process.env.BISON || path.join(flexRoot, "win_bison.exe");
 execFileSync(bison, ["--defines=y.tab.h", "-o", "y.tab.c", "yap.y"], { stdio: "inherit" });
 execFileSync(flex, ["-o", "lex.yy.c", "yap.l"], { stdio: "inherit" });
 execFileSync(clang, [

@@ -151,6 +151,22 @@ static int as_reg(Expr *node, int line) {
   return eval_expr(node, -1, line);
 }
 
+/*
+static int choose_result_reg(int dest, int left, int right) {
+  if (dest >= 0) return dest;
+  if (left > 0 && temp_used[left]) return left;
+  if (right > 0 && temp_used[right]) return right;
+  return alloc_temp();
+}
+
+static void release_operand(int reg, int result) {
+  if (reg > 0 && reg != result && temp_used[reg]) {
+    temp_used[reg] = 0;
+  }
+}
+*/
+
+
 static int eval_expr(Expr *node, int dest, int line) {
   int d, left, right, tmp;
   if (g_failed || !node) return 0;
@@ -175,6 +191,15 @@ static int eval_expr(Expr *node, int dest, int line) {
     else imm = -node->right->value;
     if (fits_imm(node->right->value) && fits_imm(imm)) {
       left = as_reg(node->left, line);
+
+      /*
+      d = choose_result_reg(dest, left, 0);
+      emit_daddiu(d, left, (int)imm, line, NULL);
+      release_operand(left, d);
+      return d; 
+      
+      note: dest is the destination register, left is the left operand, and 0 is the right operand - no second register to reuse.
+      */
       if (dest < 0) d = alloc_temp();
     else d = dest;
       emit_daddiu(d, left, (int)imm, line, NULL);
@@ -183,15 +208,33 @@ static int eval_expr(Expr *node, int dest, int line) {
   }
   if (node->op == '+' && node->left && node->left->kind == 'N' && node->right && node->right->kind != 'N' && fits_imm(node->left->value)) {
     right = as_reg(node->right, line);
+
+    /*
+    d = choose_result_reg(dest, right, 0);
+    emit_daddiu(d, right, (int)node->left->value, line, NULL);
+    release_operand(right, d);
+    return d;
+    note: dest is the destination register, right is the right operand, and 0 is the left operand. 
+    */
     if (dest < 0) d = alloc_temp();
     else d = dest;
-    emit_daddiu(d, right, (int)node->left->value, line, NULL);
+    emit_daddiu(d, right, (int)node->left->value, line, NULL); 
     return d;
   }
   if (node->op == '-' && node->left && node->left->kind == 'N' && fits_imm(node->left->value)) {
     right = as_reg(node->right, line);
     tmp = alloc_temp();
     emit_daddiu(tmp, 0, (int)node->left->value, line, NULL);
+
+    /*
+    d = choose_result_reg(dest, tmp, right);
+    emit_r("DSUBU", d, tmp, right, line);
+    release_operand(tmp, d);
+    release_operand(right, d);
+    return d;
+    note: dest is the destination register, tmp is the temporary register, and right is the right operand.
+    */
+
     if (dest < 0) d = alloc_temp();
     else d = dest;
     emit_r("DSUBU", d, tmp, right, line);
@@ -199,6 +242,19 @@ static int eval_expr(Expr *node, int dest, int line) {
   }
   left = as_reg(node->left, line);
   right = as_reg(node->right, line);
+
+  /*
+  if (g_failed) return 0;
+  d = choose_result_reg(dest, left, right);
+  if (g_failed) return 0;
+  if (node->op == '+') emit_r("DADDU", d, left, right, line);
+  else if (node->op == '-') emit_r("DSUBU", d, left, right, line);
+  else if (node->op == '*') emit_r("DMUL", d, left, right, line);
+  else emit_r("DDIV", d, left, right, line);
+  release_operand(left, d);
+  release_operand(right, d);
+  return d;
+  */
       if (dest < 0) d = alloc_temp();
       else d = dest;
   if (node->op == '+') emit_r("DADDU", d, left, right, line);

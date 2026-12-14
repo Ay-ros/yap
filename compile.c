@@ -50,6 +50,7 @@ char *compile_input(void) {
   build_data(program);    /* machine.c memory table */
   build_listing();        /* encode.c, the .data / .code text */
   eval_program(program);  /* machine.c printout, not the hex */
+  fill_var_memory();      /* name slots show the values left in memory */
   json_ok(program);       /* json_out.c, what main.js draws */
   if (g_failed) {
     json_err();

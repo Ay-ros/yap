@@ -185,7 +185,6 @@
 
   function renderHex(rows) {
     hexBody.replaceChildren();
-    let lastLine = null;
     rows.forEach((row, index) => {
       const tr = document.createElement("tr");
       if (row.line) tr.dataset.line = String(row.line);
@@ -194,14 +193,11 @@
       if (index === selected) tr.classList.add("is-on");
       if (row.line && row.line === hotLine) tr.classList.add("is-hot");
 
-      const pc = node("td", "pc", "0x" + (row.pc).toString(16).toUpperCase().padStart(4, "0"));
-      const yap = node("td", "yap");
-      if (row.line !== lastLine) {
-        yap.textContent = row.source || "";
-        lastLine = row.line;
-      }
+      // used to be a single td with all four columns, but that made it hard to style the hex column
+      const pc = node("td", "pc", (row.pc).toString(16).toUpperCase().padStart(4, "0"));
+      const yap = node("td", "yap", row.asm || "");
       const bits = node("td", "bits", row.binary);
-      const word = node("td", "word", "0x" + row.hex);
+      const word = node("td", "word", row.hex);
       tr.style.setProperty("--d", Math.min(index, 14) * 28 + "ms");
       tr.append(pc, yap, bits, word);
       hexBody.append(tr);
@@ -216,7 +212,7 @@
     }
     inspect.hidden = false;
     inspect.replaceChildren();
-    const title = node("p", null, row.asm + "  ·  " + row.form + "  ·  0x" + row.hex);
+    const title = node("p", null, row.asm + "  ·  " + row.form + "  ·  " + row.hex);
     const fields = node("div", "fields");
     row.fields.forEach((field) => {
       const card = node("div");
@@ -240,7 +236,7 @@
     memWrap.hidden = false;
     memory.forEach((row) => {
       const tr = document.createElement("tr");
-      const addr = "0x" + row.addr.toString(16).toUpperCase().padStart(4, "0");
+      const addr = row.addr.toString(16).toUpperCase().padStart(4, "0");
       tr.append(node("td", null, addr), node("td", "bits", row.hex), node("td", null, row.label));
       memBody.append(tr);
     });

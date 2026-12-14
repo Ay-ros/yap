@@ -190,6 +190,7 @@ extern char listing_buf[65536];
 void place_strings(Stmt *program);
 void place_yap_slot(Stmt *program);
 void build_data(Stmt *program);
+void fill_var_memory(void);
 void eval_program(Stmt *program);
 
 void json_ok(Stmt *program);

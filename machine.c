@@ -98,7 +98,7 @@ static void push_mem(int addr, const uint8_t *bytes, int len, const char *label,
 
 static void put_u64(uint8_t *dst, uint64_t v) {
   int i;
-  for (i = 0; i < 8; i++) dst[i] = (uint8_t)((v >> ((7 - i) * 8)) & 0xff);
+  for (i = 0; i < 8; i++) dst[i] = (uint8_t)((v >> (i * 8)) & 0xff);
 }
 
 static void wide_label(char *out, size_t cap, int64_t v) {
@@ -168,13 +168,27 @@ void place_yap_slot(Stmt *s) {
   }
 }
 
-/* The memory table. Strings first, then numbers too big for DADDIU.
+/* The memory table. Names first, then strings, then numbers too big for DADDIU.
    push_mem stops if we run out of rows instead of dropping one quietly. */
 void build_data(Stmt *program) {
   uint8_t buf[32];
   Stmt *s;
   int w;
+  int v;
   nmem = 0;
+  for (v = 0; v < nsym; v++) {
+    char label[200];
+    memset(buf, 0, sizeof buf);
+    copy_str(label, sizeof label, syms[v].name);
+    {
+      size_t L = 0;
+      while (label[L]) L++;
+      if (syms[v].is_char) copy_str(label + L, sizeof label - L, ": .byte");
+      else copy_str(label + L, sizeof label - L, ": .dword");
+    }
+    push_mem(syms[v].addr, buf, 8, label, 0, 0);
+    if (g_failed) return;
+  }
   for (s = program; s; s = s->next) {
     uint8_t textb[160];
     int n = 0;
@@ -230,6 +244,20 @@ void build_data(Stmt *program) {
     }
     push_mem(wide_addr[w], buf, 8, label, 0, 0);
     if (g_failed) return;
+  }
+}
+
+/* After the program runs, each name slot holds the last value stored there. */
+void fill_var_memory(void) {
+  int i;
+  int r;
+  for (i = 0; i < nsym; i++) {
+    for (r = 0; r < nmem; r++) {
+      if (memrows[r].addr == syms[i].addr && memrows[r].len == 8) {
+        put_u64(memrows[r].bytes, (uint64_t)run_regs[syms[i].reg]);
+        break;
+      }
+    }
   }
 }
 
